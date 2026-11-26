@@ -4,7 +4,7 @@
 
 * CMake 3.24+
 * macOS: Xcode 15+ (universal arm64 + x86_64 by default, macOS 11+ deployment target)
-* Windows: Visual Studio 2022 (x64)
+* Windows: Visual Studio 2022 or newer (x64)
 * Linux (development/CI only): GCC 12+ or Clang 15+, plus ALSA/X11/freetype development packages for the GUI
 
 ## Configure and build
