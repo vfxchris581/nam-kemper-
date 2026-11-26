@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core-tests:
+    name: Core tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNPB_BUILD_APP=OFF -DNPB_BUILD_TESTS=ON -DNPB_BUILD_CLI=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Engine QC on bundled models
+        shell: bash
+        run: |
+          NPB=$(find build -type f \( -name npb -o -name npb.exe \) | head -1)
+          for m in tests/data/*.nam; do "$NPB" qc "$m"; done
+
+  python-crossval:
+    name: C++ vs Python metric cross-validation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - name: Build CLI
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNPB_BUILD_APP=OFF -DNPB_BUILD_TESTS=OFF
+          cmake --build build --parallel
+      - name: Cross-validate
+        run: |
+          NPB=build/apps/cli/npb
+          $NPB gen-di di.wav
+          $NPB render tests/data/wavenet_a1_standard.nam di.wav a.wav
+          python python/make_test_b.py a.wav b.wav
+          $NPB compare a.wav b.wav --json cmp.json
+          python python/crossval.py a.wav b.wav cmp.json
+
+  desktop-app-compile:
+    name: Desktop app compile check (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev xvfb
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNPB_BUILD_TESTS=OFF
+      - run: cmake --build build --target NAMProfilingBridge --parallel
+      - name: Headless smoke test (renders every page)
+        run: |
+          APP=$(find build -type f -name "NAM Profiling Bridge" | head -1)
+          xvfb-run -a "$APP" --screenshots shots
+          ls shots/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: shots/*.png

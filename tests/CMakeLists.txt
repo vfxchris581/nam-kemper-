@@ -1,0 +1,5 @@
+add_executable(npb_tests test_main.cpp)
+target_link_libraries(npb_tests PRIVATE npb_core)
+target_compile_definitions(npb_tests PRIVATE NPB_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+add_test(NAME npb_tests COMMAND npb_tests)
+set_tests_properties(npb_tests PROPERTIES TIMEOUT 900)
