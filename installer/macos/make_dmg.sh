@@ -5,7 +5,8 @@ set -euo pipefail
 
 BUILD_DIR="${1:-build}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt" | head -1)"
+# project() version, not cmake_minimum_required's
+VERSION="$(sed -n '/^project(/,/)/s/.*VERSION \([0-9][0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt" | head -1)"
 APP="$(find "$BUILD_DIR" -name 'NAM Profiling Bridge.app' -type d -path '*Release*' | head -1)"
 CLI="$(find "$BUILD_DIR" -name npb -type f -perm -u+x -path '*Release*' | head -1)"
 ENTITLEMENTS="$ROOT/installer/macos/entitlements.plist"
